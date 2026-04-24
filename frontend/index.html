@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BFHL | Enterprise Graph Terminal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Manrope:wght@800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #00d09c;
+      --error: #eb5b3c;
+      --bg: #0a0a0a;
+      --card: rgba(255, 255, 255, 0.03);
+      --border: rgba(255, 255, 255, 0.08);
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: #e0e0e0;
+      overflow-x: hidden;
+    }
+    .font-manrope { font-family: 'Manrope', sans-serif; }
+    .glass {
+      background: var(--card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #000;
+      font-weight: 800;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px -10px var(--primary);
+      filter: brightness(1.1);
+    }
+    .btn-primary:active { transform: translateY(0); }
+    .input-terminal {
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--border);
+      font-family: 'Courier New', Courier, monospace;
+      color: var(--primary);
+      resize: none;
+    }
+    .input-terminal:focus {
+      border-color: var(--primary);
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(0, 208, 156, 0.1);
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+    .animate-float {
+      animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-20px); }
+    }
+    .node-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .json-key { color: #a5d6ff; }
+    .json-string { color: #ffa657; }
+    .json-number { color: #79c0ff; }
+    .json-boolean { color: #ff7b72; }
+    .loading-spinner {
+      border: 3px solid rgba(0, 208, 156, 0.1);
+      border-top: 3px solid var(--primary);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-6 md:p-12">
+  <div class="fixed -top-24 -left-24 w-96 h-96 bg-primary/10 blur-[120px] rounded-full pointer-events-none"></div>
+  <div class="fixed -bottom-24 -right-24 w-96 h-96 bg-blue-500/10 blur-[120px] rounded-full pointer-events-none"></div>
+  <main class="w-full max-w-5xl z-10">
+    <header class="mb-12 text-center md:text-left">
+      <div class="flex items-center justify-center md:justify-start gap-3 mb-4">
+        <div class="w-3 h-3 bg-primary rounded-full animate-pulse"></div>
+        <span class="text-[0.65rem] font-extrabold uppercase tracking-[0.4em] text-primary">System Online | BFHL Node 1.0</span>
+      </div>
+      <h1 class="text-5xl md:text-7xl font-manrope font-black tracking-tighter mb-4">
+        Graph <span class="text-primary">Terminal</span>
+      </h1>
+      <p class="text-zinc-500 font-medium max-w-xl">
+        Deploy your graph datasets for institutional-grade hierarchy analysis, cycle detection, and metadata extraction.
+      </p>
+    </header>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <section class="lg:col-span-5 space-y-6">
+        <div class="glass rounded-[2.5rem] p-8 relative overflow-hidden">
+          <div class="flex justify-between items-center mb-6">
+            <label class="text-[0.6rem] font-black uppercase tracking-[0.2em] text-zinc-400">Input Stream</label>
+            <span class="text-[0.6rem] font-bold text-zinc-600">EDGES.CSV</span>
+          </div>
+          <textarea id="input" class="w-full h-48 input-terminal rounded-2xl p-6 mb-6 text-lg" spellcheck="false">A->B, A->C, B->D</textarea>
+          <button onclick="sendData()" id="submitBtn" class="w-full py-5 rounded-2xl btn-primary flex items-center justify-center gap-3 group">
+            <span id="btnText">EXECUTE ANALYSIS</span>
+            <div id="loader" class="loading-spinner hidden"></div>
+            <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+          </button>
+          <div class="mt-8 pt-8 border-t border-white/5 flex flex-col gap-4">
+            <div class="flex justify-between text-[0.65rem] font-bold text-zinc-500 uppercase tracking-widest">
+              <span>Protocol</span>
+              <span class="text-white">HTTP/1.1 JSON</span>
+            </div>
+            <div class="flex justify-between text-[0.65rem] font-bold text-zinc-500 uppercase tracking-widest">
+              <span>Security</span>
+              <span class="text-primary">SSL/TLS 1.3</span>
+            </div>
+          </div>
+        </div>
+        <div class="glass rounded-[2rem] p-6 border-primary/20 bg-primary/5">
+          <h3 class="text-xs font-black uppercase tracking-widest text-primary mb-2">Usage Tip</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed font-medium">
+            Format edges as <code class="text-primary">Source->Target</code>. Separate multiple edges with commas. Valid characters: A-Z.
+          </p>
+        </div>
+      </section>
+      <section class="lg:col-span-7">
+        <div id="outputContainer" class="hidden animate-in fade-in slide-in-from-bottom-8 duration-700 space-y-6">
+          <div class="grid grid-cols-4 gap-4">
+            <div class="glass rounded-3xl p-5 text-center">
+              <p class="text-[0.55rem] font-black text-zinc-500 uppercase tracking-widest mb-1">Trees</p>
+              <p id="totalTrees" class="text-2xl font-black font-manrope text-primary">0</p>
+            </div>
+            <div class="glass rounded-3xl p-5 text-center">
+              <p class="text-[0.55rem] font-black text-zinc-500 uppercase tracking-widest mb-1">Cycles</p>
+              <p id="totalCycles" class="text-2xl font-black font-manrope text-error">0</p>
+            </div>
+            <div class="glass rounded-3xl p-5 text-center">
+              <p class="text-[0.55rem] font-black text-zinc-500 uppercase tracking-widest mb-1">Max Height</p>
+              <p id="maxHeight" class="text-2xl font-black font-manrope text-blue-400">0</p>
+            </div>
+            <div class="glass rounded-3xl p-5 text-center">
+              <p class="text-[0.55rem] font-black text-zinc-500 uppercase tracking-widest mb-1">Largest Root</p>
+              <p id="bestRoot" class="text-2xl font-black font-manrope">--</p>
+            </div>
+          </div>
+          <div class="glass rounded-3xl p-6 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <div class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center font-bold text-xs" id="userInitial">U</div>
+              <div>
+                <p id="userId" class="text-sm font-bold text-white">User Name</p>
+                <p id="userEmail" class="text-[0.6rem] font-black text-zinc-500 uppercase tracking-widest">EMAIL@EXAMPLE.COM</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <p class="text-[0.55rem] font-black text-zinc-500 uppercase tracking-widest mb-1">Roll Number</p>
+              <p id="userRoll" class="text-sm font-black font-manrope text-primary">ABCD123</p>
+            </div>
+          </div>
+          <div class="space-y-4">
+            <h4 class="text-[0.6rem] font-black uppercase tracking-[0.3em] text-zinc-500 px-2">Identified Hierarchies</h4>
+            <div id="hierarchyList" class="space-y-3">
+            </div>
+          </div>
+          <details class="glass rounded-3xl overflow-hidden group">
+            <summary class="p-6 cursor-pointer select-none flex justify-between items-center hover:bg-white/5 transition-colors">
+              <span class="text-[0.65rem] font-black uppercase tracking-widest">Raw Response Payload</span>
+              <svg class="w-4 h-4 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"></path></svg>
+            </summary>
+            <div class="p-6 pt-0">
+              <pre id="rawJson" class="text-xs bg-black/40 p-4 rounded-xl overflow-x-auto text-zinc-400"></pre>
+            </div>
+          </details>
+        </div>
+        <div id="placeholder" class="h-96 glass rounded-[3rem] flex flex-col items-center justify-center text-center p-12 border-dashed border-2">
+          <div class="w-16 h-16 rounded-3xl bg-white/5 flex items-center justify-center mb-6 animate-float">
+            <svg class="w-8 h-8 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.58 4 8 4s8-1.79 8-4M4 7c0 2.21 3.58 4 8 4s8-1.79 8-4M4 7c0-2.21 3.58-4 8-4s8 1.79 8 4m0 5c0 2.21-3.58 4-8 4s-8-1.79-8-4"></path></svg>
+          </div>
+          <h3 class="text-xl font-manrope font-black mb-2 uppercase tracking-tighter">Standby Mode</h3>
+          <p class="text-sm text-zinc-500 max-w-xs font-medium">Data output will be rendered here after successful stream execution.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="mt-24 pb-12 text-center">
+    <p class="text-[0.6rem] font-bold text-zinc-600 uppercase tracking-[0.5em]">Obsidian Core Protocol v4.2 // All Rights Reserved</p>
+  </footer>
+  <script>
+    function sendData() {
+      const input = document.getElementById("input").value;
+      const btn = document.getElementById("submitBtn");
+      const btnText = document.getElementById("btnText");
+      const loader = document.getElementById("loader");
+      const arr = input.split(",").map(x => x.trim()).filter(x => x);
+      btn.disabled = true;
+      btnText.textContent = "PROCESSING...";
+      loader.classList.remove("hidden");
+      document.body.style.cursor = "wait";
+      fetch("http://localhost:3000/bfhl", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ data: arr })
+      })
+      .then(res => res.json())
+      .then(data => {
+        renderResponse(data);
+      })
+      .catch(err => {
+        alert("Execution Error: " + err);
+      })
+      .finally(() => {
+        btn.disabled = false;
+        btnText.textContent = "EXECUTE ANALYSIS";
+        loader.classList.add("hidden");
+        document.body.style.cursor = "default";
+      });
+    }
+    function renderResponse(data) {
+      if (!data.user_id) {
+        alert("Server Error: " + (data.message || "Invalid response format"));
+        return;
+      }
+      document.getElementById("placeholder").classList.add("hidden");
+      const container = document.getElementById("outputContainer");
+      container.classList.remove("hidden");
+      document.getElementById("userId").textContent = (data.user_id || "USER").replace(/_/g, ' ').toUpperCase();
+      document.getElementById("userEmail").textContent = data.email_id || "N/A";
+      document.getElementById("userRoll").textContent = data.college_roll_number || "N/A";
+      document.getElementById("userInitial").textContent = (data.user_id ? data.user_id[0] : "U").toUpperCase();
+      document.getElementById("totalTrees").textContent = data.summary.total_trees;
+      document.getElementById("totalCycles").textContent = data.summary.total_cycles;
+      document.getElementById("bestRoot").textContent = data.summary.largest_tree_root || "--";
+      let maxHeight = 0;
+      data.hierarchies.forEach(h => {
+        if (!h.has_cycle && h.depth > maxHeight) maxHeight = h.depth;
+      });
+      document.getElementById("maxHeight").textContent = maxHeight;
+      document.getElementById("rawJson").innerHTML = syntaxHighlight(data);
+      const list = document.getElementById("hierarchyList");
+      list.innerHTML = "";
+      data.hierarchies.forEach(h => {
+        const item = document.createElement("div");
+        item.className = "glass rounded-2xl p-6 flex flex-col gap-6 border-l-4 " + 
+                         (h.has_cycle ? "border-error" : "border-primary");
+        
+        const visual = h.has_cycle ? 
+          `<div class="flex items-center justify-center p-8 bg-error/5 rounded-xl border border-error/20">
+            <div class="w-16 h-16 rounded-full border-4 border-dashed border-error animate-[spin_10s_linear_infinite] flex items-center justify-center font-black text-error text-xl">${h.root}</div>
+           </div>` : 
+          `<div class="tree-visual p-4 bg-white/5 rounded-xl border border-white/5 overflow-x-auto">
+            ${renderTreeVisual(h.root, h.tree[h.root])}
+           </div>`;
+
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4">
+              <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center font-black">
+                ${h.root}
+              </div>
+              <div>
+                <p class="text-xs font-black uppercase tracking-widest">${h.has_cycle ? 'Cyclic Branch' : 'Hierarchical Tree'}</p>
+                <p class="text-[0.6rem] text-zinc-500 font-bold uppercase tracking-widest">
+                  ${h.has_cycle ? 'Integrity Fault Detected' : `Depth Metric: ${h.depth} Levels`}
+                </p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              ${h.has_cycle ? '<span class="node-pill text-error border-error/20 bg-error/5">CYCLE</span>' : '<span class="node-pill text-primary border-primary/20 bg-primary/5">VALID</span>'}
+            </div>
+          </div>
+          ${visual}
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function renderTreeVisual(node, children) {
+      if (!children || Object.keys(children).length === 0) {
+        return `<div class="flex flex-col items-center"><span class="node-pill border-zinc-700">${node}</span></div>`;
+      }
+      
+      const childKeys = Object.keys(children);
+      return `
+        <div class="flex flex-col items-center">
+          <span class="node-pill border-primary/40 bg-primary/5 mb-4">${node}</span>
+          <div class="flex gap-8 relative">
+            ${childKeys.map(child => `
+              <div class="flex flex-col items-center relative">
+                <div class="absolute -top-4 left-1/2 w-px h-4 bg-zinc-700"></div>
+                ${renderTreeVisual(child, children[child])}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    function syntaxHighlight(json) {
+      if (typeof json != 'string') {
+        json = JSON.stringify(json, undefined, 2);
+      }
+      json = json.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g, function (match) {
+        let cls = 'json-number';
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) {
+            cls = 'json-key';
+          } else {
+            cls = 'json-string';
+          }
+        } else if (/true|false/.test(match)) {
+          cls = 'json-boolean';
+        } else if (/null/.test(match)) {
+          cls = 'json-null';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      });
+    }
+  </script>
+</body>
+</html>
